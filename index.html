@@ -616,12 +616,12 @@ let KV=ksav.v&&ksav.v.s?ksav.v:null,ktool=K.shapes.length?'sel':'poly',kcur=null
 const ksv=$('#dsv'),kwrap=$('#dwrap'),ked=$('#dedit');
 let KB=store.get('bg',null);if(KB&&!KB.src)KB=null;   /* podloga: {src,x,y,w,ar,op,cal} u metrima */
 const KH={
-  poly:'Klikajte kutove tlocrta; za zatvaranje kliknite prvu točku. Ili upišite duljinu stranice i pritisnite strjelicu za smjer.',
+  poly:'Klikajte kutove tlocrta; za zatvaranje kliknite prvu točku. Držanjem desnog klika pomičete prikaz. Ili upišite duljinu stranice i pritisnite strjelicu za smjer.',
   rect:'Povucite pravokutnik po mreži ili upišite duljinu i širinu.',
   line:'Kliknite početak i kraj unutarnjeg temelja ili zida, a dvoklik ili Enter završava liniju.',
   pt:'Kliknite mjesto svakog temelja samca. Mjere samca upisujete ispod skice.',
   cal:'Kliknite početak i kraj jedne poznate mjere na slici, zatim upišite njezinu stvarnu duljinu u odabranoj jedinici (m ili cm).',
-  sel:'Kliknite kotu za upis točne mjere. Povucite točku ili cijeli oblik, a povlačenjem praznog dijela pomičete prikaz.'
+  sel:'Kliknite kotu za upis točne mjere. Povucite točku ili cijeli oblik. Prikaz pomičete držanjem desnog klika (ili povlačenjem praznog dijela).'
 };
 const r3=v=>Math.round(v*1000)/1000;
 const kdist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -757,7 +757,7 @@ const kpt=ev=>{const r=ksv.getBoundingClientRect();return [ev.clientX-r.left,ev.
 ksv.addEventListener('pointerdown',ev=>{
   if(!ked.hidden){kapply();return}
   const q=kpt(ev);
-  if(ev.button===1){ev.preventDefault();kdrag={k:'pan',q0:q,v0:{...KV}};ksv.setPointerCapture(ev.pointerId);return}
+  if(ev.button===1||ev.button===2){ev.preventDefault();kdrag={k:'pan',q0:q,v0:{...KV},r:ev.button===2};ksv.setPointerCapture(ev.pointerId);ksv.style.cursor='grabbing';return}
   if(ev.button>0)return;
   const dl=ev.target.closest&&ev.target.closest('.dim');
   if(ktool==='cal'){const p=s2w(q).map(r3);if(!kcur||kcur.t!=='cal'||kcur.p.length>1)kcur={t:'cal',p:[]};kcur.p.push(p);kdraw();if(kcur.p.length===2)kcalAsk();return}
@@ -780,7 +780,7 @@ ksv.addEventListener('pointerdown',ev=>{
 });
 ksv.addEventListener('pointermove',ev=>{const q=kpt(ev);
   if(kdrag){
-    if(kdrag.k==='pan'){KV.x=kdrag.v0.x-(q[0]-kdrag.q0[0])/KV.s;KV.y=kdrag.v0.y-(q[1]-kdrag.q0[1])/KV.s;kdraw();return}
+    if(kdrag.k==='pan'){if(Math.hypot(q[0]-kdrag.q0[0],q[1]-kdrag.q0[1])>3)kdrag.moved=true;KV.x=kdrag.v0.x-(q[0]-kdrag.q0[0])/KV.s;KV.y=kdrag.v0.y-(q[1]-kdrag.q0[1])/KV.s;kdraw();return}
     const sh=K.shapes[kdrag.si];
     if(kdrag.k==='v'){const p=ksnap(q,null,kdrag.si);if(kdist(p,sh.p[kdrag.vi])>1e-9){sh.p[kdrag.vi]=p;kdrag.moved=true;kdraw()}return}
     if(kdrag.k==='m'){const w=s2w(q),gs=K.grid||0.01,dx=Math.round((w[0]-kdrag.w0[0])/gs)*gs,dy=Math.round((w[1]-kdrag.w0[1])/gs)*gs;
@@ -791,7 +791,7 @@ ksv.addEventListener('pointermove',ev=>{const q=kpt(ev);
   if(ktool!=='sel'){khov=ksnap(q,kcur&&kcur.p?kcur.p.at(-1):null);kdraw()}
 });
 function kup(){
-  if(kdrag){if(kdrag.k==='pan')ksave();else if(kdrag.moved)ksave();else KU.pop();kdrag=null;kdraw();return}
+  if(kdrag){ksv.style.cursor='';if(kdrag.k==='pan'){ksave();if(kdrag.r&&!kdrag.moved&&kcur&&kcur.p){kdrag=null;kfinish();return}}else if(kdrag.moved)ksave();else KU.pop();kdrag=null;kdraw();return}
   if(kcur&&kcur.t==='rect'){const {a,b}=kcur;kcur=null;
     if(Math.abs(a[0]-b[0])>1e-6&&Math.abs(a[1]-b[1])>1e-6){kpush();K.shapes.push({t:'poly',p:[[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]]]});ksave()}
     kdraw()}
@@ -799,7 +799,7 @@ function kup(){
 ksv.addEventListener('pointerup',kup);ksv.addEventListener('pointercancel',kup);
 ksv.addEventListener('pointerleave',()=>{if(!kdrag&&khov&&!(kcur&&kcur.p)){khov=null;kdraw()}});
 ksv.addEventListener('dblclick',()=>{if(kcur&&kcur.p)kfinish()});
-ksv.addEventListener('contextmenu',e=>{if(kcur&&kcur.p){e.preventDefault();kfinish()}});
+ksv.addEventListener('contextmenu',e=>e.preventDefault());
 function kzoom(f,q){const [w,h]=ksize();q=q||[w/2,h/2];const wp=s2w(q);KV.s=Math.max(4,Math.min(400,KV.s*f));KV.x=wp[0]-q[0]/KV.s;KV.y=wp[1]-q[1]/KV.s;ksave();kdraw()}
 ksv.addEventListener('wheel',ev=>{ev.preventDefault();kapply();kzoom(Math.exp(-ev.deltaY*0.0015),kpt(ev))},{passive:false});
 new ResizeObserver(()=>kdraw()).observe(ksv);
