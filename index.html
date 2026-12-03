@@ -291,6 +291,7 @@ body:not(.has-ai) .ai,body.has-ai .man{display:none!important}
               <input type="file" id="bgfile" accept="image/*" hidden>
               <span id="d-bgx" hidden style="display:contents">
                 <button type="button" class="btn sm pri" id="d-cal">Postavi mjerilo</button>
+                <label for="d-unit" style="margin:0">Kote na slici u <select id="d-unit"><option value="m">metrima (m)</option><option value="cm">centimetrima (cm)</option></select></label>
                 <label class="chk lite" style="font-size:14px">Prozirnost <input type="range" id="d-op" min="0.15" max="1" step="0.05"></label>
                 <button type="button" class="btn sm" id="d-bgoff">Ukloni podlogu</button>
                 <span id="d-bgst"></span>
@@ -299,7 +300,7 @@ body:not(.has-ai) .ai,body.has-ai .man{display:none!important}
           </div>
           <div class="dwrap" id="dwrap">
             <svg id="dsv" role="img" aria-label="Skica tlocrta s mjerama"></svg>
-            <input id="dedit" hidden inputmode="decimal" autocomplete="off" aria-label="Mjera stranice (m)">
+            <input id="dedit" hidden inputmode="decimal" autocomplete="off" aria-label="Mjera stranice (m)"><span id="dunitl" class="tag" hidden style="position:absolute;z-index:5;background:var(--accent);color:#211916"></span>
             <div class="dtl"><button type="button" class="btn sm" id="d-zo" aria-label="Umanji">−</button><button type="button" class="btn sm" id="d-zi" aria-label="Povećaj">+</button><button type="button" class="btn sm" id="d-fit">Prilagodi</button></div>
             <div class="dscale" id="dscale"></div>
           </div>
@@ -601,7 +602,7 @@ $('#b-ai').onclick=async()=>{
 
 /* ---------- crtanje skice ----------
    Koordinate u metrima (y prema dolje). Oblici: poly = zatvoreni tlocrt, line = unutarnji temelj/zid, pt = temelj samac. */
-const KO={mj:'rub',pl:true,plT:'0,15',plKl:'300',plA:'unutar',tr:true,trW:'0,40',trH:'0,80',trKl:'200',zd:false,zdH:'2,50',zdT:'0,25',zdKl:'300',un:true,sm:true,smA:'0,80',smB:'0,80',smH:'0,80',smKl:'250'};
+const KO={calU:'m',mj:'rub',pl:true,plT:'0,15',plKl:'300',plA:'unutar',tr:true,trW:'0,40',trH:'0,80',trKl:'200',zd:false,zdH:'2,50',zdT:'0,25',zdKl:'300',un:true,sm:true,smA:'0,80',smB:'0,80',smH:'0,80',smKl:'250'};
 const ksav=store.get('sketch',{})||{};
 const K={shapes:Array.isArray(ksav.shapes)?ksav.shapes:[],grid:+ksav.grid||0.5,ortho:ksav.ortho!==false,o:Object.assign({},KO,ksav.o||{})};
 let KV=ksav.v&&ksav.v.s?ksav.v:null,ktool=K.shapes.length?'sel':'poly',kcur=null,khov=null,ksel=-1,kdrag=null,KU=[];
@@ -612,7 +613,7 @@ const KH={
   rect:'Povucite pravokutnik po mreži ili upišite duljinu i širinu.',
   line:'Kliknite početak i kraj unutarnjeg temelja ili zida, a dvoklik ili Enter završava liniju.',
   pt:'Kliknite mjesto svakog temelja samca. Mjere samca upisujete ispod skice.',
-  cal:'Kliknite početak i kraj jedne poznate mjere na slici (npr. kote 10,00 m), zatim upišite njezinu stvarnu duljinu.',
+  cal:'Kliknite početak i kraj jedne poznate mjere na slici, zatim upišite njezinu stvarnu duljinu u odabranoj jedinici (m ili cm).',
   sel:'Kliknite kotu za upis točne mjere. Povucite točku ili cijeli oblik, a povlačenjem praznog dijela pomičete prikaz.'
 };
 const r3=v=>Math.round(v*1000)/1000;
@@ -741,8 +742,8 @@ function kedit(si,ei,el){const sh=K.shapes[si];if(!sh)return;const L=kdist(sh.p[
   const r=el.getBoundingClientRect(),R=kwrap.getBoundingClientRect();
   ked.style.left=(r.left-R.left+r.width/2-48)+'px';ked.style.top=(r.top-R.top-6)+'px';ked.value=fmt(L,2);ked.dataset.s=si;ked.dataset.e=ei;ked.hidden=false;
   ksel=si;kdraw();setTimeout(()=>{ked.focus();ked.select()},0)}
-function kapply(){if(ked.hidden)return;ked.hidden=true;const L=num(ked.value);if(ked.dataset.m==='cal'){delete ked.dataset.m;kcalib(L);return}if(L>0)ksetEdge(+ked.dataset.s,+ked.dataset.e,L);kdraw()}
-ked.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();kapply()}else if(e.key==='Escape'){e.stopPropagation();ked.hidden=true;if(ked.dataset.m==='cal'){delete ked.dataset.m;kcur=null;kdraw()}}});
+function kapply(){if(ked.hidden)return;ked.hidden=true;$('#dunitl').hidden=true;const L=num(ked.value);if(ked.dataset.m==='cal'){delete ked.dataset.m;const v=ked.value.toLowerCase(),cm=/cm/.test(v)||(!/\d\s*m/.test(v)&&K.o.calU==='cm');kcalib(cm?L/100:L);return}if(L>0)ksetEdge(+ked.dataset.s,+ked.dataset.e,L);kdraw()}
+ked.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();kapply()}else if(e.key==='Escape'){e.stopPropagation();ked.hidden=true;$('#dunitl').hidden=true;if(ked.dataset.m==='cal'){delete ked.dataset.m;kcur=null;kdraw()}}});
 ked.addEventListener('blur',kapply);
 
 const kpt=ev=>{const r=ksv.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top]};
@@ -843,8 +844,10 @@ document.addEventListener('keydown',e=>{
 /* podloga za precrtavanje */
 function kcalAsk(){const a=w2s(kcur.p[0]),b=w2s(kcur.p[1]);
   if(Math.hypot(b[0]-a[0],b[1]-a[1])<10){kcur.p.pop();msg('Točke su preblizu – kliknite krajeve duže mjere.',true);kdraw();return}
-  ked.dataset.m='cal';ked.value='';ked.placeholder='m';ked.style.left=((a[0]+b[0])/2-48)+'px';ked.style.top=((a[1]+b[1])/2-17)+'px';ked.hidden=false;
-  msg('Upišite stvarnu duljinu označene mjere u metrima i pritisnite Enter.',false,0);setTimeout(()=>{ked.focus()},0)}
+  const cm=K.o.calU==='cm',ul=$('#dunitl');ked.dataset.m='cal';ked.value='';ked.placeholder=cm?'npr. 450':'npr. 4,5';ked.setAttribute('aria-label',cm?'Stvarna duljina (cm)':'Stvarna duljina (m)');
+  ked.style.left=((a[0]+b[0])/2-48)+'px';ked.style.top=((a[1]+b[1])/2-17)+'px';ked.hidden=false;
+  ul.textContent=cm?'cm':'m';ul.style.left=((a[0]+b[0])/2+52)+'px';ul.style.top=((a[1]+b[1])/2-10)+'px';ul.hidden=false;
+  msg(`Upišite stvarnu duljinu označene mjere u ${cm?'centimetrima (npr. 450)':'metrima (npr. 4,5)'} i pritisnite Enter.`,false,0);setTimeout(()=>{ked.focus()},0)}
 function kcalib(L){const P=kcur&&kcur.p;kcur=null;khov=null;
   if(!P||P.length<2||!(L>0)){kdraw();msg('Mjerilo nije postavljeno.',true);return}
   const f=L/kdist(P[0],P[1]),o=P[0];
@@ -864,12 +867,13 @@ function kbgFrom(blob){const fr=new FileReader();fr.onload=()=>{const im=new Ima
 function kbgui(){const sel=$('#d-bg');
   sel.innerHTML=`<option value="">bez podloge</option>${KB?'<option value="cur">trenutna podloga</option>':''}`+imgs.map((m,i)=>`<option value="${i}">učitana slika ${i+1}</option>`).join('');
   sel.value=KB?'cur':'';$('#d-bgx').hidden=!KB;
-  if(KB){$('#d-op').value=KB.op||0.6;$('#d-bgst').innerHTML=KB.cal?`Mjerilo postavljeno · širina podloge ${fmt(KB.w,1)} m`:'<span class="warn">Mjerilo još nije postavljeno</span>'}
+  if(KB){$('#d-op').value=KB.op||0.6;$('#d-bgst').innerHTML=KB.cal?`Mjerilo postavljeno · širina podloge ${K.o.calU==='cm'?fmt(KB.w*100,0)+' cm':fmt(KB.w,1)+' m'}`:'<span class="warn">Mjerilo još nije postavljeno</span>'}
   $('#d-caltool').hidden=!KB}
 $('#d-bg').onchange=e=>{const v=e.target.value;if(v==='')$('#d-bgoff').click();else if(v!=='cur'&&imgs[+v])kbgFrom(imgs[+v].blob)};
 $('#d-bgnew').onclick=()=>$('#bgfile').click();
 $('#bgfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=await shrink(f);if(imgs.length<5)imgs.push({blob:b,url:URL.createObjectURL(b)});kbgFrom(b)}catch(er){msg('Slika se ne može učitati.',true)}};
 $('#d-cal').onclick=()=>kset('cal');
+const ku=$('#d-unit');ku.value=K.o.calU==='cm'?'cm':'m';ku.onchange=()=>{K.o.calU=ku.value;ksave()};
 $('#d-op').oninput=e=>{if(KB){KB.op=+e.target.value;kbsave();kdraw()}};
 $('#d-bgoff').onclick=()=>{KB=null;kbsave();if(ktool==='cal')ktool='poly';kcur=null;kbgui();kdraw()};
 
