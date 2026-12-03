@@ -136,6 +136,7 @@ body:not(.has-ai) .ai,body.has-ai .man{display:none!important}
 .dtl{display:flex;gap:6px}
 .dtl .btn,.dtr .btn{background:#211916d9;color:#fff;border-color:#fff5}
 .dtr{display:flex;gap:6px;flex-wrap:wrap}
+.dtl .btn.pri{background:var(--accent);color:#211916;border-color:var(--accent)}
 .dtr .btn[aria-pressed=true]{background:var(--accent);color:#211916;border-color:var(--accent)}
 .dset{border:1px solid var(--line);border-radius:6px;margin:0;padding:4px 10px 10px}
 .dset legend{font-size:14px;font-weight:600;color:var(--ink);padding:0 4px}
@@ -303,7 +304,7 @@ body:not(.has-ai) .ai,body.has-ai .man{display:none!important}
           </div>
           <div class="dstrip">
             <div class="dtr"><button type="button" class="btn sm" data-tool="sel">Odaberi i uredi</button><button type="button" class="btn sm" id="d-undo">Poništi</button><button type="button" class="btn sm" id="d-clr">Očisti skicu</button></div>
-            <div class="dtl"><button type="button" class="btn sm" id="d-zo" aria-label="Umanji">−</button><button type="button" class="btn sm" id="d-zi" aria-label="Povećaj">+</button><button type="button" class="btn sm" id="d-fit">Prilagodi</button></div>
+            <div class="dtl"><button type="button" class="btn sm" id="d-zo" aria-label="Umanji">−</button><button type="button" class="btn sm" id="d-zi" aria-label="Povećaj">+</button><button type="button" class="btn sm pri" id="d-fit">Prilagodi</button></div>
           </div>
           <div class="dwrap" id="dwrap">
             <svg id="dsv" role="img" aria-label="Skica tlocrta s mjerama"></svg>
