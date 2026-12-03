@@ -229,6 +229,7 @@ body:not(.has-ai) .ai,body.has-ai .man{display:none!important}
       <li>Cijene su fco betonara Zagorje-Tehnobeton d.d., Podravska ulica 7, Varaždin, od 01.10.2026., i vrijede do opoziva.</li>
       <li>Prijevoz se obračunava po m³ prema udaljenosti; količine manje od 5 m³ obračunavaju se kao 5 m³.</li>
       <li>Najveća količina u jednoj automješalici je 7,5 m³; zadržavanje do 5 min po m³.</li>
+      <li>Autopumpa: do 15 m³ betona paušal 230 € s PDV-om (184 € bez PDV-a). Iznad 15 m³ cijela se količina obračunava po 12,50 €/m³ s PDV-om (10 € bez PDV-a).</li>
       <li>Dolazak autopumpe do 40 km (u oba smjera) se ne naplaćuje, a svaki kilometar više 1,50 €.</li>
     </ul></div>
   </div></div>
@@ -499,9 +500,10 @@ function calc(){
   const z=num(S.stop)*ZASTOJ;
   if(z>0){base+=z;L+=`<div><span>Zastoj automješalice<span class="sub">${fmt(num(S.stop),1)} h × ${eur(ZASTOJ*f)}</span></span><b>${eur(z*f)}</b></div>`}
   if(S.pump==='1'&&ord>0){
-    const over=Math.max(0,ord-15),kmx=Math.max(0,2*km-40),w=num(S.pw);
-    const p=PUMP_BASE+over*PUMP_OVER+kmx*PUMP_KM+w*PUMP_WAIT;base+=p;
-    L+=`<div><span>Autopumpa<span class="sub">${eur(PUMP_BASE*f)} do 15 m³${over?` + ${fmt(over,1)} m³ × ${eur(PUMP_OVER*f)}`:''}${kmx?` + ${fmt(kmx,0)} km × ${eur(PUMP_KM*f)}`:''}${w?` + čekanje ${fmt(w,1)} h × ${eur(PUMP_WAIT*f)}`:''}</span></span><b>${eur(p*f)}</b></div>`;
+    /* do 15 m³ paušal; iznad 15 m³ cijela količina × cijena po m³ (bez paušala) */
+    const big=ord>15,kmx=Math.max(0,2*km-40),w=num(S.pw);
+    const p=(big?ord*PUMP_OVER:PUMP_BASE)+kmx*PUMP_KM+w*PUMP_WAIT;base+=p;
+    L+=`<div><span>Autopumpa<span class="sub">${big?`${fmt(ord,1)} m³ × ${eur(PUMP_OVER*f)}`:`${eur(PUMP_BASE*f)} paušal do 15 m³`}${kmx?` + ${fmt(kmx,0)} km × ${eur(PUMP_KM*f)}`:''}${w?` + čekanje ${fmt(w,1)} h × ${eur(PUMP_WAIT*f)}`:''}</span></span><b>${eur(p*f)}</b></div>`;
   }
   const pdv=base*PDV/100;
   L+=`<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span>Ukupno bez PDV-a</span><b>${eur(base)}</b></div><div><span>PDV ${PDV} %</span><b>${eur(pdv)}</b></div>`;
