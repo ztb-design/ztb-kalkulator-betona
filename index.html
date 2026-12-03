@@ -132,8 +132,13 @@ body:not(.has-ai) .ai,body.has-ai .man{display:none!important}
 #dsv .g1{stroke:#ffffff12;stroke-width:1;fill:none}#dsv .g2{stroke:#ffffff2b;stroke-width:1;fill:none}#dsv .g3{stroke:#ffffff4a;stroke-width:1;fill:none}
 #dsv .dim{cursor:text}
 #dedit{position:absolute;width:96px;min-height:34px;padding:3px 6px;z-index:5;text-align:center;font-weight:600;border:2px solid var(--accent)}
-.dtl{position:absolute;right:8px;top:8px;display:flex;gap:6px}
-.dtl .btn{background:#211916d9;color:#fff;border-color:#fff5}
+.dstrip{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#211916;padding:6px 8px;border-bottom:1px solid #fff2}
+.dtl{display:flex;gap:6px}
+.dtl .btn,.dtr .btn{background:#211916d9;color:#fff;border-color:#fff5}
+.dtr{display:flex;gap:6px;flex-wrap:wrap}
+.dtr .btn[aria-pressed=true]{background:var(--accent);color:#211916;border-color:var(--accent)}
+.dset{border:1px solid var(--line);border-radius:6px;margin:0;padding:4px 10px 10px}
+.dset legend{font-size:14px;font-weight:600;color:var(--ink);padding:0 4px}
 .dscale{position:absolute;left:10px;bottom:8px;color:#cfcdc7;font-size:13px;pointer-events:none}
 .dmap{background:var(--panel);border-top:1px solid var(--line);padding:12px 14px}
 .dmap h3{margin-bottom:2px}
@@ -257,17 +262,15 @@ body:not(.has-ai) .ai,body.has-ai .man{display:none!important}
         <div class="gal" id="gal" hidden></div>
         <div class="draw" id="draw" hidden>
           <div class="dbar">
-            <div class="seg" role="group" aria-label="Alat za crtanje">
-              <button type="button" class="btn sm" data-tool="poly">Tlocrt</button>
-              <button type="button" class="btn sm" data-tool="rect">Pravokutnik</button>
-              <button type="button" class="btn sm" data-tool="line">Unutarnji temelj / zid</button>
-              <button type="button" class="btn sm" data-tool="pt">Temelj samac</button>
-              <button type="button" class="btn sm" data-tool="sel">Odaberi i uredi</button>
-              <button type="button" class="btn sm" data-tool="cal" id="d-caltool" hidden>Mjerilo podloge</button>
-              <span class="sp"></span>
-              <button type="button" class="btn sm" id="d-undo">Poništi</button>
-              <button type="button" class="btn sm" id="d-clr">Očisti skicu</button>
-            </div>
+            <fieldset class="dset">
+              <legend>Opcije crtanja</legend>
+              <div class="seg" role="group" aria-label="Opcije crtanja">
+                <button type="button" class="btn sm" data-tool="poly">Tlocrt</button>
+                <button type="button" class="btn sm" data-tool="rect">Pravokutnik</button>
+                <button type="button" class="btn sm" data-tool="line">Unutarnji temelj / zid</button>
+                <button type="button" class="btn sm" data-tool="pt">Temelj samac</button>
+              </div>
+            </fieldset>
             <div class="row">
               <div class="dctx" data-for="poly line"><label for="dlen">Duljina stranice (m)</label><input id="dlen" inputmode="decimal" autocomplete="off" placeholder="npr. 6 ili 4,5"></div>
               <div class="dctx darr" data-for="poly line" role="group" aria-label="Smjer stranice">
@@ -298,10 +301,13 @@ body:not(.has-ai) .ai,body.has-ai .man{display:none!important}
               </span>
             </div>
           </div>
+          <div class="dstrip">
+            <div class="dtr"><button type="button" class="btn sm" data-tool="sel">Odaberi i uredi</button><button type="button" class="btn sm" id="d-undo">Poništi</button><button type="button" class="btn sm" id="d-clr">Očisti skicu</button></div>
+            <div class="dtl"><button type="button" class="btn sm" id="d-zo" aria-label="Umanji">−</button><button type="button" class="btn sm" id="d-zi" aria-label="Povećaj">+</button><button type="button" class="btn sm" id="d-fit">Prilagodi</button></div>
+          </div>
           <div class="dwrap" id="dwrap">
             <svg id="dsv" role="img" aria-label="Skica tlocrta s mjerama"></svg>
             <input id="dedit" hidden inputmode="decimal" autocomplete="off" aria-label="Mjera stranice (m)"><span id="dunitl" class="tag" hidden style="position:absolute;z-index:5;background:var(--accent);color:#211916"></span>
-            <div class="dtl"><button type="button" class="btn sm" id="d-zo" aria-label="Umanji">−</button><button type="button" class="btn sm" id="d-zi" aria-label="Povećaj">+</button><button type="button" class="btn sm" id="d-fit">Prilagodi</button></div>
             <div class="dscale" id="dscale"></div>
           </div>
           <div class="dmap">
@@ -702,7 +708,7 @@ function kbar(){
   document.querySelectorAll('#draw .dctx').forEach(el=>el.hidden=!el.dataset.for.split(' ').includes(ktool));
   $('#dhint').textContent=KH[ktool];ksv.classList.toggle('sel',ktool==='sel');
   const f=$('#d-fin');f.textContent=ktool==='poly'?'Zatvori tlocrt':'Završi liniju';f.disabled=!(kcur&&kcur.p&&kcur.p.length>1);
-  $('#d-caltool').hidden=!KB;$('#d-del').disabled=ksel<0;$('#d-undo').disabled=!KU.length&&!(kcur&&kcur.p&&kcur.p.length);
+  $('#d-cal').setAttribute('aria-pressed',String(ktool==='cal'));$('#d-del').disabled=ksel<0;$('#d-undo').disabled=!KU.length&&!(kcur&&kcur.p&&kcur.p.length);
 }
 function kset(t){if(t==='cal'&&!KB){msg('Najprije učitajte tlocrt ili skicu kao podlogu.',true);return}if(kcur&&kcur.p&&kcur.p.length>=(kcur.t==='poly'?3:2))kfinish();else kcur=null;ktool=t;khov=null;if(t!=='sel')ksel=-1;kdraw()}
 function kfinish(){
@@ -867,8 +873,7 @@ function kbgFrom(blob){const fr=new FileReader();fr.onload=()=>{const im=new Ima
 function kbgui(){const sel=$('#d-bg');
   sel.innerHTML=`<option value="">bez podloge</option>${KB?'<option value="cur">trenutna podloga</option>':''}`+imgs.map((m,i)=>`<option value="${i}">učitana slika ${i+1}</option>`).join('');
   sel.value=KB?'cur':'';$('#d-bgx').hidden=!KB;
-  if(KB){$('#d-op').value=KB.op||0.6;$('#d-bgst').innerHTML=KB.cal?`Mjerilo postavljeno · širina podloge ${K.o.calU==='cm'?fmt(KB.w*100,0)+' cm':fmt(KB.w,1)+' m'}`:'<span class="warn">Mjerilo još nije postavljeno</span>'}
-  $('#d-caltool').hidden=!KB}
+  if(KB){$('#d-op').value=KB.op||0.6;$('#d-bgst').innerHTML=KB.cal?`Mjerilo postavljeno · širina podloge ${K.o.calU==='cm'?fmt(KB.w*100,0)+' cm':fmt(KB.w,1)+' m'}`:'<span class="warn">Mjerilo još nije postavljeno</span>'}}
 $('#d-bg').onchange=e=>{const v=e.target.value;if(v==='')$('#d-bgoff').click();else if(v!=='cur'&&imgs[+v])kbgFrom(imgs[+v].blob)};
 $('#d-bgnew').onclick=()=>$('#bgfile').click();
 $('#bgfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const b=await shrink(f);if(imgs.length<5)imgs.push({blob:b,url:URL.createObjectURL(b)});kbgFrom(b)}catch(er){msg('Slika se ne može učitati.',true)}};
